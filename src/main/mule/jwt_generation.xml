@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:java="http://www.mulesoft.org/schema/mule/java"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/java http://www.mulesoft.org/schema/mule/java/current/mule-java.xsd">
+
+    <http:listener-config name="HTTP_Listener_Config" doc:name="HTTP Listener Config">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+
+    <flow name="generate-jwt-flow">
+        <http:listener path="/generate-jwt" config-ref="HTTP_Listener_Config" doc:name="HTTP Listener" />
+        
+        <!-- Log incoming request -->
+		<logger level="INFO" message="Received JWT generation request" doc:name="Logger" />
+
+        <!-- Call custom Java class to sign JWT -->
+        <java:invoke-static class="jwt_generation.jwt" method="generateToken" doc:name="Generate JWT">
+            <!-- Add required arguments here based on your JwtSign.generateToken method signature -->
+            <!-- Example: <java:args>#[{arg1: 'value1', arg2: 'value2'}]</java:args> -->
+        </java:invoke-static>
+
+        <!-- Set proper response content type -->
+        <set-payload value="#[output application/json --- { token: payload }]" doc:name="Set Response Payload" />
+        
+        <!-- Set HTTP response headers -->
+        <ee:transform doc:name="Set Response Headers">
+            <ee:variables>
+                <ee:set-variable variableName="contentType">application/json</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+    </flow>
+
+</mule>
